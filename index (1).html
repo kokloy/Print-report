@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>พิมพ์รูปและเอกสาร</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#eef2f5;color:#111}
+header{background:#6a1b9a;color:#fff;padding:14px;text-align:center}header h1{margin:0;font-size:21px}header p{margin:3px 0 0;font-size:13px;opacity:.92}
+.wrap{max-width:640px;margin:auto;padding:12px}.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.btn{width:100%;padding:15px;border:0;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;margin-top:10px;text-align:center;display:block}
+.green{background:#0b6b3a;color:#fff}.blue{background:#1877f2;color:#fff}.purple{background:#6a1b9a;color:#fff}.orange{background:#ff7a00;color:#fff}.gray{background:#e5e7eb}.dark{background:#222;color:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}.small{font-size:13px;color:#555}
+label{display:block;font-size:15px;margin:12px 0 4px;font-weight:700}
+input[type=text],textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px;font-size:16px;font-family:inherit}
+input[type=range]{width:100%;height:36px}
+#previewBox{text-align:center;background:#fafafa;border:1px dashed #999;border-radius:10px;padding:10px;min-height:120px}
+#preview{max-width:100%;width:384px;image-rendering:pixelated;background:#fff}
+.tabs{display:flex;gap:8px;max-width:640px;margin:12px auto 0;padding:0 12px}.tabs button{flex:1;padding:14px;border:0;border-radius:10px;font-size:17px;font-weight:800;background:#ddd}.tabs button.active{background:#6a1b9a;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:17px}th,td{border:1px solid #333;padding:9px;text-align:center}th{background:#e8f3ff}tfoot th{background:#fff3cd}
+td input{border:none;width:100%;font:inherit;text-align:center;background:transparent;outline:none}
+.month{text-align:center;margin:10px 0;font-size:17px}.month input,.month select{font:inherit;border:1px solid #999;border-radius:8px;text-align:center;padding:8px;background:#fff}
+.linebtn{background:#06c755;color:#fff}
+</style></head><body>
+<header><h1>🖼️ พิมพ์รูปและเอกสาร</h1><p>เครื่องพิมพ์ MXW-W5 (C15 PRO) • คำสั่งพิมพ์เดียวกับแอปประปา</p></header>
+<div class="tabs"><button id="tab1" class="active" onclick="showPage(1)">หน้า 1 พิมพ์รูป</button><button id="tab2" onclick="showPage(2)">หน้า 2 รายงานส่งยอด</button></div>
+<div class="wrap" id="page1">
+<div class="card">
+<div class="row"><button class="btn gray" style="margin:0" onclick="connectBLE()">📡 เชื่อมต่อเครื่องพิมพ์</button><button class="btn gray" style="margin:0" onclick="disconnectBLE()">❌ ตัดการเชื่อมต่อ</button></div>
+<p class="small" id="bleStatus">สถานะ: ยังไม่เชื่อมต่อ</p><p class="small" id="printStatus"></p>
+</div>
+
+<div class="card">
+<b>1) เลือกรูปหรือถ่ายรูป</b>
+<label class="btn blue">🖼️ เลือกรูปจากแกลลอรี่<input type="file" accept="image/*" style="display:none" onchange="loadImage(event)"></label>
+<label class="btn purple">📷 ถ่ายรูปด้วยกล้อง<input type="file" accept="image/*" capture="environment" style="display:none" onchange="loadImage(event)"></label>
+<button class="btn gray" onclick="rotateImg()">🔄 หมุนรูป 90 องศา</button>
+<label>ความเข้มตัวหนังสือ / รูป: <span id="thVal">160</span></label>
+<input type="range" id="threshold" min="80" max="220" value="160" oninput="document.getElementById('thVal').textContent=this.value;renderPreview()">
+<p class="small">เอกสารตัวหนังสือจาง ให้เลื่อนไปทางขวาให้เข้มขึ้น • รูปถ่ายดำเกินไป ให้เลื่อนไปทางซ้าย</p>
+<label>ข้อความใต้รูป (ไม่ใส่ก็ได้)</label>
+<input type="text" id="caption" placeholder="เช่น สำเนาเอกสาร วันที่..." oninput="renderPreview()">
+</div>
+
+<div class="card">
+<b>2) ตัวอย่างที่จะพิมพ์ (ขาว-ดำ)</b>
+<div id="previewBox"><p class="small" id="noImg">ยังไม่ได้เลือกรูป</p><canvas id="preview" width="384" height="10" style="display:none"></canvas></div>
+<button class="btn green" onclick="printCurrent()">🖨️ พิมพ์รูปนี้</button>
+</div>
+
+<div class="card">
+<b>หรือพิมพ์เอกสารตัวหนังสือ</b>
+<label>พิมพ์ข้อความที่ต้องการ</label>
+<textarea id="docText" rows="6" placeholder="พิมพ์ข้อความตรงนี้..."></textarea>
+<button class="btn dark" onclick="printTextDoc()">🖨️ พิมพ์ข้อความนี้</button>
+</div>
+</div>
+<div class="wrap" id="page2" style="display:none"><div class="card">
+<h2 style="text-align:center;margin:4px 0">รายงานส่งยอดประปาบ้านโคกลอย</h2>
+<div class="month">ประจำเดือน <select id="rMonth"></select></div>
+<table><thead><tr><th>หมู่ที่</th><th>จำนวนมิเตอร์</th><th>จำนวนเงิน (บาท)</th></tr></thead>
+<tbody id="rBody"></tbody>
+<tfoot><tr><th>รวมยอด</th><th id="rTm">0</th><th id="rTmoney">0</th></tr></tfoot></table>
+<button class="btn gray" onclick="rAddRow()">+ เพิ่มหมู่</button>
+<button class="btn orange" onclick="rSaveImage()">💾 บันทึกเป็นภาพ</button>
+<button class="btn linebtn" onclick="rSendLine()">ส่งไลน์</button>
+<p class="small">บันทึกเป็นภาพก่อน แล้วส่งภาพเข้าไลน์ได้ หรือกดส่งไลน์เพื่อส่งเป็นข้อความ</p>
+</div></div>
+<canvas id="work" style="display:none"></canvas>
+<script>
+let device=null,ctrlChar=null,dataChar=null,notifyChar=null,lastNotify=null;
+let srcImg=null,rotation=0;
+function crc8(data){let crc=0;for(let b of data){crc^=b;for(let i=0;i<8;i++){crc=(crc&0x80)?((crc<<1)^0x07)&0xFF:(crc<<1)&0xFF;}}return crc;}
+let isPrinting=false;function lockPrint(){if(isPrinting){alert('กำลังพิมพ์อยู่ รอให้จบก่อน อย่ากดซ้ำ');return false;}isPrinting=true;return true;}function unlockPrint(){isPrinting=false;}
+function setPrintStatus(msg,isError){let el=document.getElementById('printStatus');if(el){el.textContent=msg||'';el.style.color=isError?'#d00':'#0b6b3a';el.style.fontWeight=isError?'700':'400';}}
+function sleep(ms){return new Promise(x=>setTimeout(x,ms));}
+async function writeChar(ch,v){if(!ch)throw new Error('ไม่มี characteristic');if(ch.properties.writeWithoutResponse){await ch.writeValueWithoutResponse(v);}else{await ch.writeValueWithResponse(v);}}
+async function connectBLE(){try{setPrintStatus('');device=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['0000ae30-0000-1000-8000-00805f9b34fb']});let g=await device.gatt.connect();let sv=await g.getPrimaryService('0000ae30-0000-1000-8000-00805f9b34fb');ctrlChar=await sv.getCharacteristic('0000ae01-0000-1000-8000-00805f9b34fb');notifyChar=await sv.getCharacteristic('0000ae02-0000-1000-8000-00805f9b34fb');dataChar=await sv.getCharacteristic('0000ae03-0000-1000-8000-00805f9b34fb');await notifyChar.startNotifications();notifyChar.addEventListener('characteristicvaluechanged',e=>{lastNotify=new Uint8Array(e.target.value.buffer);setPrintStatus('เครื่องตอบกลับ: '+Array.from(lastNotify).map(x=>x.toString(16).padStart(2,'0')).join(' '));});document.getElementById('bleStatus').textContent='สถานะ: เชื่อมต่อแล้ว ✅ '+(device.name||'')+' [AE01 / AE02 / AE03]';setPrintStatus('เชื่อมต่อสำเร็จ พร้อมพิมพ์');}catch(e){setPrintStatus('เชื่อมต่อไม่สำเร็จ: '+e.message,true);alert('เชื่อมต่อไม่สำเร็จ: '+e.message)}}
+async function disconnectBLE(){try{if(device&&device.gatt.connected)device.gatt.disconnect();}catch(e){}ctrlChar=dataChar=notifyChar=null;document.getElementById('bleStatus').textContent='สถานะ: ยังไม่เชื่อมต่อ';setPrintStatus('');}
+function loadImage(ev){let f=ev.target.files[0];if(!f)return;let url=URL.createObjectURL(f);let img=new Image();img.onload=function(){srcImg=img;rotation=0;renderPreview();setPrintStatus('เลือกรูปแล้ว ดูตัวอย่างข้างล่าง แล้วกดพิมพ์ได้เลย');};img.src=url;ev.target.value='';}
+function rotateImg(){if(!srcImg){alert('เลือกรูปก่อนครับ');return;}rotation=(rotation+90)%360;renderPreview();}
+function renderPreview(){
+ if(!srcImg)return null;
+ let swap=(rotation===90||rotation===270);
+ let sw=swap?srcImg.naturalHeight:srcImg.naturalWidth;
+ let sh=swap?srcImg.naturalWidth:srcImg.naturalHeight;
+ let W=384,H=Math.round(384*sh/sw);
+ if(H>2400)H=2400;
+ let cap=document.getElementById('caption').value.trim();
+ let capH=cap?44:0;
+ let cv=document.getElementById('preview');cv.width=W;cv.height=H+capH+20;
+ let ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+ ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rotation*Math.PI/180);
+ let dw=swap?H:W, dh=swap?W:H;
+ // scale source to fit rotated box
+ let scale=Math.min(dw/srcImg.naturalWidth,dh/srcImg.naturalHeight);
+ ctx.drawImage(srcImg,-srcImg.naturalWidth*scale/2,-srcImg.naturalHeight*scale/2,srcImg.naturalWidth*scale,srcImg.naturalHeight*scale);
+ ctx.restore();
+ if(cap){ctx.fillStyle='#000';ctx.font='900 22px sans-serif';ctx.textAlign='center';ctx.fillText(cap,W/2,H+32);}
+ // threshold to B/W for preview exactly as printed
+ let th=parseInt(document.getElementById('threshold').value);
+ let img=ctx.getImageData(0,0,cv.width,cv.height);
+ for(let i=0;i<img.data.length;i+=4){let g=(img.data[i]+img.data[i+1]+img.data[i+2])/3;let v=g<th?0:255;img.data[i]=img.data[i+1]=img.data[i+2]=v;img.data[i+3]=255;}
+ ctx.putImageData(img,0,0);
+ document.getElementById('noImg').style.display='none';cv.style.display='block';
+ return cv;
+}
+async function printCanvas(canvas){
+ if(!dataChar||!ctrlChar||!notifyChar){setPrintStatus('ยังไม่เชื่อมต่อเครื่องพิมพ์ - กดเชื่อมต่อก่อน',true);alert('ยังไม่เชื่อมต่อเครื่องพิมพ์');return;}
+ if(!lockPrint())return;
+ try{
+  let w=384,h=canvas.height;let ctx=canvas.getContext('2d');let img=ctx.getImageData(0,0,w,h);
+  setPrintStatus('กำลังปลุกหัวพิมพ์... (เช็กสถานะ A1)');
+  await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA1,0x00,0x01,0x00,0x00,0x00,0xFF]));await sleep(100);
+  setPrintStatus('กำลังตั้งความเข้ม... (A2)');
+  await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA2,0x00,0x01,0x00,0x65,crc8([0x65]),0xFF]));await sleep(100);
+  let hL=h&0xFF,hH=(h>>8)&0xFF;
+  setPrintStatus('กำลังเริ่มพิมพ์... (A9 สูง '+h+' จุด)');
+  await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xA9,0x00,0x04,0x00,hL,hH,0x30,0x00,crc8([hL,hH,0x30,0x00]),0xFF]));await sleep(300);
+  for(let yy=0;yy<h;yy++){let row=new Uint8Array(48);for(let xx=0;xx<384;xx++){let idx=(yy*384+xx)*4;let gray=(img.data[idx]+img.data[idx+1]+img.data[idx+2])/3;if(gray<128)row[Math.floor(xx/8)]|=(1<<(xx%8));}
+   if(dataChar.properties.writeWithoutResponse){await dataChar.writeValueWithoutResponse(row);}else{await dataChar.writeValueWithResponse(row);}
+   await sleep(20);if(yy%50===0||yy===h-1)setPrintStatus('กำลังส่งภาพ '+Math.round((yy+1)/h*100)+'%... ('+(yy+1)+'/'+h+' บรรทัด)');}
+  await sleep(200);setPrintStatus('เลื่อนกระดาษ... (AD)');
+  await writeChar(ctrlChar,new Uint8Array([0x22,0x21,0xAD,0x00,0x01,0x00,0x00,0x00,0xFF]));
+  setPrintStatus('พิมพ์เสร็จ ✅ ดูที่เครื่องพิมพ์ว่ากระดาษออกไหม');unlockPrint();
+ }catch(e){unlockPrint();setPrintStatus('พิมพ์ไม่สำเร็จ: '+e.message,true);alert('พิมพ์ไม่สำเร็จ: '+e.message);}
+}
+function printCurrent(){if(!srcImg){alert('เลือกรูปจากแกลลอรี่หรือถ่ายรูปก่อนครับ');return;}let cv=renderPreview();printCanvas(cv);}
+function printTextDoc(){
+ let txt=document.getElementById('docText').value.trim();if(!txt){alert('พิมพ์ข้อความก่อนครับ');return;}
+ let cv=document.getElementById('work');let ctx=cv.getContext('2d');
+ ctx.font='900 24px sans-serif';
+ let lines=[];txt.split('\n').forEach(p=>{let line='';for(let ch of p){if(ctx.measureText(line+ch).width>352&&line){lines.push(line);line=ch;}else line+=ch;}lines.push(line);});
+ cv.width=384;cv.height=40+lines.length*38+30;ctx=cv.getContext('2d');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle='#000';ctx.font='900 24px sans-serif';ctx.textAlign='left';
+ lines.forEach((l,i)=>{ctx.fillText(l,16,48+i*38);ctx.fillText(l,17,48+i*38);});
+ printCanvas(cv);
+}
+
+function showPage(n){document.getElementById('page1').style.display=n==1?'block':'none';document.getElementById('page2').style.display=n==2?'block':'none';document.getElementById('tab1').classList.toggle('active',n==1);document.getElementById('tab2').classList.toggle('active',n==2);window.scrollTo(0,0);}
+function rCalc(){let tm=0,tmoney=0;document.querySelectorAll('#rBody tr').forEach(r=>{tm+=+r.cells[1].firstChild.value||0;tmoney+=+r.cells[2].firstChild.value||0;});document.getElementById('rTm').textContent=tm.toLocaleString();document.getElementById('rTmoney').textContent=tmoney.toLocaleString();return{tm,tmoney};}
+function rAddRow(){let r=document.getElementById('rBody').insertRow();r.innerHTML='<td><input placeholder="หมู่"></td><td><input type="number" inputmode="numeric" oninput="rCalc()"></td><td><input type="number" inputmode="numeric" oninput="rCalc()"></td>';}
+rAddRow();rAddRow();rAddRow();
+(function(){
+ let months=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+ let now=new Date(), sel=document.getElementById('rMonth');
+ let curYear=now.getFullYear()+543, curMonth=now.getMonth();
+ for(let y=curYear-1;y<=curYear+1;y++){
+  months.forEach((m,i)=>{
+   let v=m+' '+y, o=document.createElement('option');
+   o.value=v; o.textContent=v;
+   if(y===curYear&&i===curMonth)o.selected=true;
+   sel.appendChild(o);
+  });
+ }
+})();
+
+function rRows(){let a=[];document.querySelectorAll('#rBody tr').forEach(r=>{let moo=r.cells[0].firstChild.value.trim(),meter=r.cells[1].firstChild.value,money=r.cells[2].firstChild.value;if(moo||meter||money)a.push([moo,(+meter||0),(+money||0)]);});return a;}
+function rSendLine(){let{tm,tmoney}=rCalc();let month=document.getElementById('rMonth').value||'................';let lines=['รายงานส่งยอดประปาบ้านโคกลอย','ประจำเดือน '+month,'','หมู่ที่ | จำนวนมิเตอร์ | จำนวนเงิน'];rRows().forEach(x=>lines.push(x[0]+' | '+x[1].toLocaleString()+' | '+x[2].toLocaleString()+' บาท'));lines.push('','รวมยอด '+tm.toLocaleString()+' มิเตอร์','รวมเงิน '+tmoney.toLocaleString()+' บาท');location.href='https://line.me/R/msg/text/?'+encodeURIComponent(lines.join('\n'));}
+function rSaveImage(){
+ let rows=rRows();let{tm,tmoney}=rCalc();let month=document.getElementById('rMonth').value||'................';
+ let W=900,rowH=64,H=230+(rows.length+2)*rowH+50;
+ let cv=document.createElement('canvas');cv.width=W;cv.height=H;let c=cv.getContext('2d');
+ c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#000';c.textAlign='center';
+ c.font='900 38px sans-serif';c.fillText('รายงานส่งยอดประปาบ้านโคกลอย',W/2,60);
+ c.font='700 32px sans-serif';c.fillText('ประจำเดือน '+month,W/2,115);
+ let x=[50,350,600,850],y=150;
+ function drawRow(vals,bg,bold){c.fillStyle=bg;c.fillRect(x[0],y,x[3]-x[0],rowH);c.strokeStyle='#333';c.lineWidth=2;for(let i=0;i<3;i++)c.strokeRect(x[i],y,x[i+1]-x[i],rowH);c.fillStyle='#000';c.font=(bold?'900':'700')+' 30px sans-serif';vals.forEach((v,i)=>c.fillText(v,(x[i]+x[i+1])/2,y+42));y+=rowH;}
+ drawRow(['หมู่ที่','จำนวนมิเตอร์','จำนวนเงิน (บาท)'],'#e8f3ff',true);
+ rows.forEach(r=>drawRow([r[0],r[1].toLocaleString(),r[2].toLocaleString()],'#ffffff',false));
+ drawRow(['รวมยอด',tm.toLocaleString(),tmoney.toLocaleString()],'#fff3cd',true);
+ let a=document.createElement('a');a.download='รายงานส่งยอดประปา-'+month+'.png';a.href=cv.toDataURL('image/png');a.click();
+}
+</script></body></html>
